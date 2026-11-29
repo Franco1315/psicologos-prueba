@@ -1165,8 +1165,13 @@ function BookingForm({ uid, booking, fromRef }: { uid: string; booking: OvsBooki
   if (state === "done")
     return (
       <div ref={done} className="ovs-book-done" tabIndex={-1} role="status">
+        <span className="ovs-book-done-i" aria-hidden="true">
+          <svg className="ovs-svg" viewBox="0 0 16 16">
+            <path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </span>
         <p className="ovs-book-done-t">Gracias, {nombre.trim().split(" ")[0]}</p>
-        <p>He recibido tu mensaje. Te escribo en menos de 24 horas para buscar un hueco que te venga bien.</p>
+        <p className="ovs-book-done-p">He recibido tu mensaje. Te escribo en menos de 24 horas para buscar juntos un momento que te venga bien</p>
       </div>
     )
 
@@ -3494,6 +3499,12 @@ const OVS_CSS = `
 .ovs-sheet a.ovs-btn{align-items:center;line-height:1}
 .ovs-sheet a.ovs-btn span{font-size:inherit;color:inherit;line-height:1}
 
+
+.ovs-root .ovs-book-done{align-self:center;width:100%;max-width:640px;margin:clamp(56px,6.5vw,88px) auto 0;padding:clamp(40px,5vw,60px) clamp(24px,4vw,48px);border:1px solid var(--ovs-line);border-radius:28px;background:var(--ovs-card);display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px}
+.ovs-book-done-i{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:color-mix(in oklab,var(--ovs-accent) 12%,var(--ovs-card));color:var(--ovs-accent);margin-bottom:6px}
+.ovs-book-done-i .ovs-svg{width:22px;height:22px}
+.ovs-root .ovs-book-done-t{margin:0}
+.ovs-book-done-p{margin:0;max-width:30em;font-size:clamp(16px,1.3vw,18px);line-height:1.6;color:var(--ovs-ink2)}
 `
 
 // The canopy photo: looking up through plane trees into a gap of sky. Adobe Stock
