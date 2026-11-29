@@ -1,0 +1,12 @@
+{
+  // Publica en Cloudflare Workers los archivos que genera `npm run build`.
+  "name": "lauravidal-psicologa",
+  "compatibility_date": "2026-11-10",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  },
+  "routes": [
+    { "pattern": "lauravidal.mariafrancoviedo.com", "custom_domain": true }
+  ]
+}
