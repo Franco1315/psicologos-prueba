@@ -33,9 +33,9 @@ const useIso = typeof window !== "undefined" ? React.useLayoutEffect : React.use
 
 export type OvsLink = { label: string; href?: string }
 
-export type OvsMark = "watch" | "slash" | "scribe" | "knot" | "venn" | "leaf"
+export type OvsMark = "watch" | "slash" | "scribe" | "knot" | "venn" | "leaf" | "check"
 
-export type OvsLogo = { name: string; mark?: OvsMark; type?: "sans" | "serif" | "heavy" }
+export type OvsLogo = { name: string; mark?: OvsMark; type?: "sans" | "serif" | "heavy" | "plain" }
 
 export type OvsStat = { value: number; prefix?: string; suffix?: string; decimals?: number; label: string }
 
@@ -86,6 +86,8 @@ export type OvsFirstSession = {
   title?: string
   text?: string
   moments: OvsMoment[]
+  /** Datos prácticos breves bajo la entradilla (duración, modalidad, cancelación...). */
+  facts?: string[]
   /** Cierre: una frase grande, una nota y un enlace para reservar. */
   note?: { quote: string; text?: string; cta?: string }
   /** Foto bajo la entradilla, por ejemplo la consulta. */
@@ -93,9 +95,9 @@ export type OvsFirstSession = {
 }
 
 /** Una foto. Sin `src` se muestra un hueco provisional con `label`. */
-export type OvsPhoto = { src?: string; alt: string; label?: string }
+export type OvsPhoto = { src?: string; alt: string; label?: string; /** Encuadre (object-position), p. ej. "65% 35%". */ position?: string }
 
-export type OvsPerson = { name: string; photo?: string }
+export type OvsPerson = { name: string; photo?: string; /** Encuadre de la cara: background-position y background-size, p. ej. "34% 7%" y "400% auto". */ crop?: string; zoom?: string }
 
 export type OvsBookingData = {
   nombre: string
@@ -136,17 +138,21 @@ export interface OverstoryStudioLandingProps {
     /** What follows the changing word. */
     tail?: string
     trusted?: string
+    /** Titular fijo (sin palabra que cambia). Cada "\n" empieza una línea. */
+    title?: string
+    /** Texto bajo el titular. */
+    text?: string
     cue?: string
   }
   logos?: OvsLogo[]
-  manifesto?: { kicker?: string; text?: string } | null
+  manifesto?: { kicker?: string; text?: string; /** Foto ancha bajo las cifras. */ image?: { src: string; alt: string; caption?: string; position?: string } } | null
   stats?: OvsStat[] | null
   services?: { kicker?: string; title?: string; text?: string; items?: OvsService[] } | null
   work?: { kicker?: string; title?: string; items?: OvsCase[]; next?: string } | null
-  process?: { kicker?: string; title?: string; steps?: OvsStep[] } | null
+  process?: { kicker?: string; title?: string; /** Párrafo bajo el título. */ text?: string; steps?: OvsStep[] } | null
   quotes?: OvsQuote[] | null
   pricing?: { kicker?: string; title?: string; text?: string; plans?: OvsPlan[]; quarterlyNote?: string } | null
-  faq?: { kicker?: string; title?: string; text?: string; items?: OvsFaq[] } | null
+  faq?: { kicker?: string; title?: string; text?: string; items?: OvsFaq[]; /** Foto ancha al final de la sección. */ image?: { src: string; alt: string; position?: string } } | null
   /** "Tu primera sesión": qué va a pasar, momento a momento. Sin él, la sección no aparece. */
   firstSession?: OvsFirstSession | null
   /** Formulario de cita. Si está, todos los botones de "pedir cita" llevan a él. */
@@ -155,8 +161,8 @@ export interface OverstoryStudioLandingProps {
   team?: OvsPerson[]
   /** Foto normal para el hero (por ejemplo, un retrato en la consulta). Sustituye al bosque solo en el hero; el texto va a la derecha. */
   heroImage?: { src: string; alt: string; position?: string } | null
-  cta?: { title?: string; text?: string; button?: string } | null
-  footer?: { columns?: { title: string; links: OvsLink[] }[]; city?: string; timeZone?: string; note?: string } | null
+  cta?: { title?: string; text?: string; button?: string; /** "sky": un cielo azul limpio en lugar del bosque. */ background?: "canopy" | "sky"; /** Foto de fondo para el cierre (tiene prioridad sobre `background`). */ image?: { src: string; alt?: string; position?: string }; /** Aviso pequeño bajo el párrafo (por ejemplo, teléfonos de urgencia). */ note?: React.ReactNode; /** Sustituye al botón principal (por ejemplo, una llamada de emergencia). */ primary?: { label: string; href: string } } | null
+  footer?: { columns?: { title: string; links: OvsLink[] }[]; city?: string; timeZone?: string; note?: string; /** `false` quita el boletín y los enlaces ocupan todo el ancho. */ newsletter?: boolean; /** Crédito con enlace en lugar de `note`. */ credit?: { text: string; name: string; href: string } } | null
   email?: string
   currency?: string
   /** Which canopy grows over the page: green summer leaves, autumn amber, or spring blossom. */
@@ -944,6 +950,15 @@ function PhotoCanopy({ src, season, scheme, turn, onReady, onFail }: PhotoProps)
 function Mark({ kind, uid }: { kind?: OvsMark; uid: string }) {
   const common = { className: "ovs-svg", viewBox: "0 0 24 24", "aria-hidden": true as const }
   switch (kind) {
+    case "check":
+      return (
+        <svg {...common}>
+          <g fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M8.2 12.3l2.6 2.6 5-5.4" />
+          </g>
+        </svg>
+      )
     case "watch":
       return (
         <svg {...common} viewBox="0 0 30 24">
@@ -1121,8 +1136,8 @@ function BookingForm({ uid, booking, fromRef }: { uid: string; booking: OvsBooki
   const done = React.useRef(null as HTMLDivElement | null)
 
   const errs = {
-    nombre: nombre.trim().length < 2 ? "Dinos cómo te llamas." : "",
-    contacto: !contacto.trim() ? "Necesitamos un teléfono o un correo para responderte." : isEmail(contacto) || isPhone(contacto) ? "" : "Revisa el teléfono o el correo, no parece correcto.",
+    nombre: nombre.trim().length < 2 ? "Dime cómo te llamas." : "",
+    contacto: !contacto.trim() ? "Necesito un teléfono o un correo para responderte." : isEmail(contacto) || isPhone(contacto) ? "" : "Revisa el teléfono o el correo, no parece correcto.",
     acepto: acepto ? "" : "Marca la casilla para poder responderte.",
   }
   const show = (k: keyof typeof errs) => (tried ? errs[k] : "")
@@ -1150,8 +1165,8 @@ function BookingForm({ uid, booking, fromRef }: { uid: string; booking: OvsBooki
   if (state === "done")
     return (
       <div ref={done} className="ovs-book-done" tabIndex={-1} role="status">
-        <p className="ovs-book-done-t">Gracias, {nombre.trim().split(" ")[0]}.</p>
-        <p>Hemos recibido tu mensaje. Te escribimos en menos de 24 horas para buscar un hueco que te venga bien.</p>
+        <p className="ovs-book-done-t">Gracias, {nombre.trim().split(" ")[0]}</p>
+        <p>He recibido tu mensaje. Te escribo en menos de 24 horas para buscar un hueco que te venga bien.</p>
       </div>
     )
 
@@ -1213,7 +1228,7 @@ function BookingForm({ uid, booking, fromRef }: { uid: string; booking: OvsBooki
           {state === "sending" ? "Enviando…" : "Enviar"} <Arrow />
         </button>
         <p className="ovs-book-err" aria-live="polite">
-          {state === "error" ? "No se ha podido enviar. Prueba de nuevo o escríbenos al correo." : ""}
+          {state === "error" ? "No se ha podido enviar. Prueba de nuevo o escríbeme al correo." : ""}
         </p>
       </div>
     </form>
@@ -1240,7 +1255,7 @@ function PortraitHero({ src, alt, position, onReady }: { src: string; alt: strin
 }
 
 function PhotoFill({ photo, small = false }: { photo: OvsPhoto; small?: boolean }) {
-  if (photo.src) return <img className="ovs-fill-img" src={photo.src} alt={photo.alt} loading="lazy" decoding="async" />
+  if (photo.src) return <img className="ovs-fill-img" src={photo.src} alt={photo.alt} loading="lazy" decoding="async" style={photo.position ? { objectPosition: photo.position } : undefined} />
   return (
     <div className="ovs-img-ph ovs-fill-ph" role="img" aria-label={photo.alt}>
       <svg className="ovs-svg" viewBox="0 0 24 24" aria-hidden="true">
@@ -1256,7 +1271,7 @@ function Photo({ photo, className = "" }: { photo: OvsPhoto; className?: string 
   if (photo.src)
     return (
       <figure className={"ovs-img " + className} data-rv>
-        <img src={photo.src} alt={photo.alt} loading="lazy" decoding="async" />
+        <img src={photo.src} alt={photo.alt} loading="lazy" decoding="async" style={photo.position ? { objectPosition: photo.position } : undefined} />
       </figure>
     )
   return (
@@ -1469,7 +1484,12 @@ function CaseMock({ mock, name }: { mock?: OvsMock; name: string }) {
 
 /* -------------------------------------------------------------- the tree */
 
-function GrowingTree({ seed }: { seed: number }) {
+// stage: draw the tree still, as it stands at that step (0-3), for the phone list
+function GrowingTree({ seed, stage }: { seed: number; stage?: number }) {
+  const mini = stage !== undefined
+  const at = (s: number) => (mini ? { display: s > (stage as number) ? "none" : undefined } : { "data-grow": String(s) })
+  const lv = (s: number) => (mini ? { display: s > (stage as number) ? "none" : undefined } : { "data-leaves": String(s) })
+  const trunk = mini ? { strokeDasharray: 1, strokeDashoffset: 1 - [0.32, 0.62, 0.86, 1][stage as number] } : {}
   const crown = React.useMemo(() => {
     const r = mulberry32(seed + 404)
     return Array.from({ length: 46 }, () => {
@@ -1483,23 +1503,23 @@ function GrowingTree({ seed }: { seed: number }) {
     [[70, 214], [292, 186], [122, 270]],
   ]
   return (
-    <svg className="ovs-svg ovs-tree" viewBox="0 0 360 540" aria-hidden="true">
-      <circle data-sun cx="300" cy="70" r="26" fill="var(--ovs-soft)" opacity="0.8" />
+    <svg className={"ovs-svg " + (mini ? "ovs-tree-mini" : "ovs-tree")} viewBox="0 0 360 540" aria-hidden="true">
+      {mini ? null : <circle data-sun cx="300" cy="70" r="26" fill="var(--ovs-soft)" opacity="0.8" />}
       <ellipse cx="180" cy="508" rx="130" ry="12" fill="var(--ovs-line)" />
       <g fill="none" stroke="var(--ovs-bark)" strokeLinecap="round">
-        <path data-grow="0" pathLength={1} strokeWidth="9" d="M180 506 C 176 440, 188 380, 180 320 S 172 200, 182 120" />
-        <path data-grow="1" pathLength={1} strokeWidth="4.5" d="M181 386 C 152 366, 122 354, 96 332" />
-        <path data-grow="1" pathLength={1} strokeWidth="4.5" d="M180 356 C 210 340, 238 326, 262 306" />
-        <path data-grow="2" pathLength={1} strokeWidth="3.5" d="M178 262 C 140 244, 104 238, 70 214" />
-        <path data-grow="2" pathLength={1} strokeWidth="3.5" d="M182 232 C 220 216, 262 208, 292 186" />
-        <path data-grow="2" pathLength={1} strokeWidth="3" d="M180 300 C 160 292, 140 286, 122 270" />
+        <path {...at(0)} style={trunk} pathLength={1} strokeWidth="9" d="M180 506 C 176 440, 188 380, 180 320 S 172 200, 182 120" />
+        <path {...at(1)} pathLength={1} strokeWidth="4.5" d="M181 386 C 152 366, 122 354, 96 332" />
+        <path {...at(1)} pathLength={1} strokeWidth="4.5" d="M180 356 C 210 340, 238 326, 262 306" />
+        <path {...at(2)} pathLength={1} strokeWidth="3.5" d="M178 262 C 140 244, 104 238, 70 214" />
+        <path {...at(2)} pathLength={1} strokeWidth="3.5" d="M182 232 C 220 216, 262 208, 292 186" />
+        <path {...at(2)} pathLength={1} strokeWidth="3" d="M180 300 C 160 292, 140 286, 122 270" />
       </g>
-      <g data-leaves="0">
+      <g {...lv(0)}>
         <path d="M180 470c-18-2-30-12-32-26 16 0 28 8 32 26z" fill="var(--ovs-accent)" />
         <path d="M181 462c16-6 30-4 38 8-14 6-28 4-38-8z" fill="var(--ovs-soft)" />
       </g>
       {tips.map((set, s) => (
-        <g data-leaves={s + 1} key={s}>
+        <g {...lv(s + 1)} key={s}>
           {set.map(([x, y], i) => (
             <g key={i}>
               <circle cx={x} cy={y} r="17" fill="var(--ovs-accent)" />
@@ -1509,7 +1529,7 @@ function GrowingTree({ seed }: { seed: number }) {
           ))}
         </g>
       ))}
-      <g data-leaves="3">
+      <g {...lv(3)}>
         {crown.map((c, i) => (
           <circle key={i} cx={c.x} cy={c.y} r={c.r} fill={c.l > 0.66 ? "var(--ovs-soft)" : c.l > 0.33 ? "var(--ovs-leaf2)" : "var(--ovs-accent)"} opacity={0.82 + c.l * 0.18} />
         ))}
@@ -1786,6 +1806,7 @@ export default function OverstoryStudioLanding({
           .fromTo(q(".ovs-nav-in"), { y: -28, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1.2 }, 0.2)
           .fromTo(q("[data-hero] .ovs-status"), { y: 16, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1 }, 0.25)
           .fromTo(q("[data-hero] .ovs-line > span"), { yPercent: 115, rotate: 2.5 }, { yPercent: 0, rotate: 0, duration: 1.5, stagger: 0.12 }, 0.3)
+          .fromTo(q("[data-hero] .ovs-hero-text"), { y: 16, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1.2 }, 0.75)
           .fromTo(q("[data-hero] .ovs-trusted"), { y: 14, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1 }, 0.9)
           .fromTo(q("[data-hero] .ovs-logos .ovs-logo"), { y: 22, autoAlpha: 0, filter: "blur(8px)" }, { y: 0, autoAlpha: 1, filter: "blur(0px)", duration: 1.1, stagger: 0.07, clearProps: "filter" }, 1.0)
           .fromTo(q("[data-hero] .ovs-cue"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 1 }, 1.6)
@@ -2017,7 +2038,25 @@ export default function OverstoryStudioLanding({
 
         /* 9. footer: the wordmark rises letter by letter */
         const wm = q("[data-wordmark]")[0]
-        if (wm) gsap.fromTo(wm.querySelectorAll("span"), { yPercent: 105 }, { yPercent: 0, duration: 1.4, stagger: 0.05, ease: "expo.out", scrollTrigger: { trigger: wm, start: "top 98%", once: true } })
+        // an IntersectionObserver, not a ScrollTrigger: it cannot go stale when a
+        // phone toolbar or a rotation changes the page height, so the name always shows
+        if (wm) {
+          const letters = wm.querySelectorAll("span")
+          gsap.set(letters, { yPercent: 105 })
+          const io = new IntersectionObserver(
+            (entries) => {
+              if (!entries.some((e) => e.isIntersecting)) return
+              io.disconnect()
+              gsap.to(letters, { yPercent: 0, duration: 1.4, stagger: 0.05, ease: "expo.out" })
+            },
+            { threshold: 0.15 },
+          )
+          io.observe(wm)
+          undo.push(() => {
+            io.disconnect()
+            gsap.set(letters, { clearProps: "transform" })
+          })
+        }
 
         return () => {
           heroIn.current = null
@@ -2034,6 +2073,31 @@ export default function OverstoryStudioLanding({
     // the generated canopy); content props only change text inside it
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [usePhoto])
+
+  // the footer wordmark fills exactly the content width, like the columns above it
+  const wordmark = React.useRef(null as HTMLDivElement | null)
+  React.useEffect(() => {
+    const el = wordmark.current
+    const inner = el?.firstElementChild as HTMLElement | null
+    if (!el || !inner) return
+    const fit = () => {
+      el.style.fontSize = "100px"
+      const w = inner.scrollWidth
+      const share = parseFloat(getComputedStyle(el).getPropertyValue("--ovs-wm-fit")) || 1
+      if (w > 0) el.style.fontSize = (100 * el.clientWidth * share) / w + "px"
+      // the page got shorter or taller: let the scroll scenes (the wordmark's own rise) re-measure
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => ScrollTrigger.refresh())
+    }
+    let raf = 0
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(el)
+    return () => {
+      ro.disconnect()
+      cancelAnimationFrame(raf)
+    }
+  }, [brand])
 
   const onHeroReady = React.useCallback(() => {
     heroReady.current = true
@@ -2175,25 +2239,33 @@ export default function OverstoryStudioLanding({
             </div>
             <div className="ovs-copy">
               {status ? (
-                <p className="ovs-status">
-                  <i />
-                  {status}
-                </p>
+                <p className="ovs-status">{status}</p>
               ) : null}
-              <h1 className="ovs-h1">
-                <span className="ovs-line">
-                  <span>{H.lead}</span>
-                </span>
-                <span className="ovs-line">
-                  <span>
-                    <span className="ovs-sr">{words[0]} </span>
-                    <span aria-hidden="true">
-                      <WordMorph words={words} still={still} />
-                    </span>{" "}
-                    {H.tail}
+              {H.title ? (
+                <h1 className="ovs-h1">
+                  {H.title.split("\n").map((l, k) => (
+                    <span key={k} className="ovs-line">
+                      <span>{l}</span>
+                    </span>
+                  ))}
+                </h1>
+              ) : (
+                <h1 className="ovs-h1">
+                  <span className="ovs-line">
+                    <span>{H.lead}</span>
                   </span>
-                </span>
-              </h1>
+                  <span className="ovs-line">
+                    <span>
+                      <span className="ovs-sr">{words[0]} </span>
+                      <span aria-hidden="true">
+                        <WordMorph words={words} still={still} />
+                      </span>{" "}
+                      <span className="ovs-tail">{H.tail}</span>
+                    </span>
+                  </span>
+                </h1>
+              )}
+              {H.text ? <p className="ovs-hero-text">{H.text}</p> : null}
               {logos && logos.length ? (
                 <>
                   <p className="ovs-trusted">{H.trusted}</p>
@@ -2225,7 +2297,7 @@ export default function OverstoryStudioLanding({
 
         {/* ------------------------------------------------------ manifesto */}
         {manifesto ? (
-          <section className="ovs-sec ovs-manifesto" data-sec="about" aria-label="Sobre nosotras">
+          <section className="ovs-sec ovs-manifesto" data-sec="about" aria-label="Sobre mí">
             <div className="ovs-wrap">
               <Kicker n="01" text={manifesto.kicker || DEFAULT_MANIFESTO.kicker} />
               <p className="ovs-man" data-manifesto>
@@ -2235,7 +2307,7 @@ export default function OverstoryStudioLanding({
                       {p.pic === "team" ? (
                         <>
                           {(team && team.length ? team : [{ name: "L V" }, { name: "I R" }, { name: "C M" }]).slice(0, 4).map((m, k) => (
-                            <i key={k} style={m.photo ? { backgroundImage: "url(" + m.photo + ")" } : undefined} data-photo={m.photo ? "" : undefined}>
+                            <i key={k} style={m.photo ? { backgroundImage: "url(" + m.photo + ")", backgroundPosition: m.crop, backgroundSize: m.zoom } : undefined} data-photo={m.photo ? "" : undefined}>
                               {m.photo ? null : <b>{m.name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase()}</b>}
                             </i>
                           ))}
@@ -2268,6 +2340,14 @@ export default function OverstoryStudioLanding({
                     </div>
                   ))}
                 </dl>
+              ) : null}
+              {manifesto.image ? (
+                <figure className="ovs-about-img" data-rv>
+                  <div className="ovs-about-frame">
+                    <img src={manifesto.image.src} alt={manifesto.image.alt} loading="lazy" decoding="async" style={manifesto.image.position ? { objectPosition: manifesto.image.position } : undefined} />
+                  </div>
+                  {manifesto.image.caption ? <figcaption>{manifesto.image.caption}</figcaption> : null}
+                </figure>
               ) : null}
             </div>
           </section>
@@ -2402,6 +2482,11 @@ export default function OverstoryStudioLanding({
               <span id={uid + "pr"}>
                 <Split text={pr.title} className="ovs-h2 ovs-h2-wide" />
               </span>
+              {process?.text ? (
+                <p className="ovs-lede ovs-proc-lede" data-rv>
+                  {process.text}
+                </p>
+              ) : null}
               <div className="ovs-proc-grid">
                 <div className="ovs-tree-col">
                   <div className="ovs-tree-stick">
@@ -2411,6 +2496,9 @@ export default function OverstoryStudioLanding({
                 <ol className="ovs-steps">
                   {pr.steps.map((s, i) => (
                     <li key={s.name} className="ovs-step">
+                      <span className="ovs-step-tree">
+                        <GrowingTree seed={seed} stage={Math.min(i, 3)} />
+                      </span>
                       <p className="ovs-step-k">
                         <span>0{i + 1}</span>
                         <b>{s.name}</b>
@@ -2429,24 +2517,38 @@ export default function OverstoryStudioLanding({
         {/* -------------------------------------------------- first session */}
         {firstSession && firstSession.moments.length ? (
           <section className="ovs-sec ovs-first" data-sec="primera-sesion" aria-labelledby={uid + "fs"}>
-            <div className="ovs-wrap ovs-first-grid">
-              <div className="ovs-first-side">
-                <Kicker n="04" text={firstSession.kicker || ""} />
-                <span id={uid + "fs"}>
-                  <Split text={firstSession.title || ""} className="ovs-h2" />
-                </span>
-                {firstSession.text ? (
-                  <p className="ovs-lede" data-rv>
-                    {firstSession.text}
-                  </p>
-                ) : null}
-                {firstSession.photo ? <Photo photo={firstSession.photo} className="ovs-first-photo" /> : null}
+            <div className="ovs-wrap">
+              <div className="ovs-first-top">
+                <div>
+                  <Kicker n="04" text={firstSession.kicker || ""} />
+                  <span id={uid + "fs"}>
+                    <Split text={firstSession.title || ""} className="ovs-h2" />
+                  </span>
+                </div>
+                <div className="ovs-first-intro">
+                  {firstSession.text ? (
+                    <p className="ovs-lede" data-rv>
+                      {firstSession.text}
+                    </p>
+                  ) : null}
+                  {firstSession.facts && firstSession.facts.length ? (
+                    <ul className="ovs-first-facts" data-rv>
+                      {firstSession.facts.map((f) => (
+                        <li key={f}>{f}</li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
               </div>
+              {firstSession.photo ? <Photo photo={firstSession.photo} className="ovs-first-photo" /> : null}
               <ol className="ovs-first-list">
-                {firstSession.moments.map((m) => (
+                {firstSession.moments.map((m, k) => (
                   <li key={m.when} className="ovs-first-item" data-rv>
                     <span className="ovs-stat-rule" aria-hidden="true" />
-                    <p className="ovs-first-when">{m.when}</p>
+                    <p className="ovs-first-when">
+                      <span className="ovs-first-n">{String(k + 1).padStart(2, "0")}</span>
+                      {m.when}
+                    </p>
                     <p className="ovs-first-text">
                       <b>{m.title}</b> {m.text}
                     </p>
@@ -2470,7 +2572,7 @@ export default function OverstoryStudioLanding({
 
         {/* --------------------------------------------------------- quotes */}
         {curQuote ? (
-          <section className="ovs-shade" data-sec="quotes" aria-label="Lo que dicen nuestros pacientes" onPointerEnter={() => setQuotePaused(true)} onPointerLeave={() => setQuotePaused(false)} onFocus={() => setQuotePaused(true)} onBlur={() => setQuotePaused(false)}>
+          <section className="ovs-shade" data-sec="quotes" aria-label="Lo que dicen mis pacientes" onPointerEnter={() => setQuotePaused(true)} onPointerLeave={() => setQuotePaused(false)} onFocus={() => setQuotePaused(true)} onBlur={() => setQuotePaused(false)}>
             {usePhoto ? <div className="ovs-shade-photo" aria-hidden="true" style={{ backgroundImage: "url(" + photo + ")" }} /> : null}
             <div className="ovs-dapple" aria-hidden="true">
               <i />
@@ -2613,12 +2715,6 @@ export default function OverstoryStudioLanding({
                 <span id={uid + "fq"}>
                   <Split text={fq.title} className="ovs-h2" />
                 </span>
-                <div className="ovs-faq-card" data-rv>
-                  <p>{fq.text}</p>
-                  <button type="button" className="ovs-btn ovs-btn-line" onClick={copyEmail}>
-                    <span aria-live="polite">{copied ? "Copiado al portapapeles" : email}</span>
-                  </button>
-                </div>
               </div>
               <div className="ovs-acc">
                 {fq.items.map((f, i) => {
@@ -2640,6 +2736,19 @@ export default function OverstoryStudioLanding({
                   )
                 })}
               </div>
+              <div className="ovs-faq-card" data-rv>
+                <p>{fq.text}</p>
+                <button type="button" className="ovs-btn ovs-btn-line" onClick={copyEmail}>
+                  <span aria-live="polite">{copied ? "Copiado al portapapeles" : email}</span>
+                </button>
+              </div>
+              {faq?.image ? (
+                <figure className="ovs-faq-img" data-rv>
+                  <div className="ovs-about-frame">
+                    <img src={faq.image.src} alt={faq.image.alt} loading="lazy" decoding="async" style={faq.image.position ? { objectPosition: faq.image.position } : undefined} />
+                  </div>
+                </figure>
+              ) : null}
             </div>
           </section>
         ) : null}
@@ -2651,7 +2760,7 @@ export default function OverstoryStudioLanding({
               <div className="ovs-book-side">
                 <Kicker n="07" text={booking.kicker || "Pide cita"} />
                 <span id={uid + "bk"}>
-                  <Split text={booking.title || "Pide tu primera cita."} className="ovs-h2" />
+                  <Split text={booking.title || "Pide tu primera cita"} className="ovs-h2" />
                 </span>
                 {booking.text ? (
                   <p className="ovs-lede" data-rv>
@@ -2660,7 +2769,7 @@ export default function OverstoryStudioLanding({
                 ) : null}
                 <div className="ovs-book-alt" data-rv>
                   <p>
-                    ¿Prefieres escribirnos? <a href={"mailto:" + email}>{email}</a>
+                    ¿Prefieres escribirme? <a href={"mailto:" + email}>{email}</a>
                   </p>
                   {booking.whatsapp ? (
                     <a href={"https://wa.me/" + booking.whatsapp} target="_blank" rel="noreferrer">
@@ -2681,23 +2790,36 @@ export default function OverstoryStudioLanding({
           <section className="ovs-fin" data-fin data-sec="contact" aria-labelledby={uid + "cta"}>
             <div className="ovs-fin-stage">
               <div className="ovs-window">
-                {usePhoto ? <PhotoCanopy src={photo as string} season={season} scheme={scheme} turn /> : <Canopy seed={seed + 31} scheme={scheme} palette={pal} lazy />}
+                {cta.image ? (
+                  <img className="ovs-fin-img" src={cta.image.src} alt={cta.image.alt || ""} loading="lazy" decoding="async" style={cta.image.position ? { objectPosition: cta.image.position } : undefined} />
+                ) : cta.background === "sky" ? <div className="ovs-sky-bg" aria-hidden="true" /> : usePhoto ? <PhotoCanopy src={photo as string} season={season} scheme={scheme} turn /> : <Canopy seed={seed + 31} scheme={scheme} palette={pal} lazy />}
                 <div className="ovs-fin-copy">
                   <h2 id={uid + "cta"} className="ovs-fin-h">
                     {cta.title || DEFAULT_CTA.title}
                   </h2>
                   <p>{cta.text || DEFAULT_CTA.text}</p>
+                  {cta.note ? <p className="ovs-fin-note">{cta.note}</p> : null}
                   <div className="ovs-fin-actions">
-                    <Magnet className="ovs-btn ovs-btn-dark ovs-btn-xl" href={booking ? "#cita" : "mailto:" + email} onClick={onBook || booking ? book("finale") : undefined}>
-                      <span>{cta.button || DEFAULT_CTA.button}</span>
-                      <Arrow />
-                    </Magnet>
+                    {cta.primary ? null : (
+                      <Magnet className="ovs-btn ovs-btn-dark ovs-btn-xl" href={booking ? "#cita" : "mailto:" + email} onClick={onBook || booking ? book("finale") : undefined}>
+                        <span>{cta.button || DEFAULT_CTA.button}</span>
+                        <Arrow />
+                      </Magnet>
+                    )}
                     <button type="button" className="ovs-btn ovs-btn-glass ovs-btn-xl" onClick={copyEmail}>
                       <span aria-live="polite">{copied ? "Copiado" : email}</span>
                       <svg className="ovs-svg ovs-arrow" viewBox="0 0 16 16" aria-hidden="true">
                         {copied ? <path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /> : <path d="M5.5 5.5V3.5h7v7h-2M3.5 5.5h7v7h-7z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />}
                       </svg>
                     </button>
+                    {cta.primary ? (
+                      <a className="ovs-btn ovs-btn-dark ovs-btn-xl ovs-btn-sos" href={cta.primary.href}>
+                        <svg className="ovs-svg" viewBox="0 0 16 16" aria-hidden="true">
+                          <path d="M5.2 2.5 3.4 2.8c-.5.1-.9.6-.8 1.1.6 4.7 4.4 8.5 9.1 9.1.5.1 1-.3 1.1-.8l.3-1.8c.1-.4-.2-.9-.6-1l-2-.6c-.4-.1-.8 0-1 .3l-.6.8c-1.6-.7-2.9-2-3.6-3.6l.8-.6c.3-.2.4-.6.3-1l-.6-2c-.1-.4-.6-.7-1-.6Z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+                        </svg>
+                        <span>{cta.primary.label}</span>
+                      </a>
+                    ) : null}
                   </div>
                 </div>
               </div>
@@ -2710,7 +2832,8 @@ export default function OverstoryStudioLanding({
       {ft ? (
         <footer className="ovs-foot">
           <div className="ovs-wrap">
-            <div className="ovs-foot-top">
+            <div className="ovs-foot-top" data-nonews={footer?.newsletter === false ? "" : undefined}>
+              {footer?.newsletter === false ? null : (
               <form className="ovs-news" onSubmit={subscribe} noValidate>
                 <label htmlFor={uid + "mail"}>Una carta al mes con ideas sencillas para cuidar tu salud mental.</label>
                 <div className="ovs-news-row">
@@ -2735,6 +2858,7 @@ export default function OverstoryStudioLanding({
                   {mailState === "invalid" ? "Ese correo no parece correcto." : mailState === "error" ? "Algo ha fallado. ¿Lo intentas de nuevo?" : mailState === "done" ? "¡Listo! Recibirás la primera carta el mes que viene." : ""}
                 </p>
               </form>
+              )}
               <div className="ovs-foot-cols">
                 {ft.columns.map((col) => (
                   <div key={col.title}>
@@ -2765,22 +2889,37 @@ export default function OverstoryStudioLanding({
               </div>
             </div>
           </div>
-          <div className="ovs-wordmark" data-wordmark aria-hidden="true">
-            {Array.from(brand).map((ch, i) => (
-              <span key={i}>{ch}</span>
-            ))}
+          <div className="ovs-wrap">
+            <div className="ovs-wordmark" data-wordmark aria-hidden="true" ref={wordmark}>
+              <div className="ovs-wm-in">
+                {Array.from(brand).map((ch, i) => (
+                  <span key={i}>{ch}</span>
+                ))}
+              </div>
+            </div>
           </div>
-          <div className="ovs-wrap ovs-foot-bottom">
+          <div className="ovs-wrap">
+          <div className="ovs-foot-bottom">
             <span>
-              © {new Date().getFullYear()} {brand} Psicología
+              © {new Date().getFullYear()} {brand} · Psicóloga
             </span>
-            <span>{ft.note}</span>
+            {footer?.credit ? (
+              <span>
+                {footer.credit.text}{" "}
+                <a className="ovs-credit" href={footer.credit.href} target="_blank" rel="noopener">
+                  {footer.credit.name}
+                </a>
+              </span>
+            ) : (
+              <span>{ft.note}</span>
+            )}
             <button type="button" className="ovs-top" onClick={() => root.current?.scrollIntoView({ behavior: still ? "auto" : "smooth" })}>
               Volver arriba
               <svg className="ovs-svg ovs-arrow" viewBox="0 0 16 16" aria-hidden="true">
                 <path d="M8 13V3M4 7l4-4 4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </button>
+          </div>
           </div>
         </footer>
       ) : null}
@@ -2885,7 +3024,7 @@ const OVS_CSS = `
 .ovs-copy{position:relative;z-index:2;text-align:center;padding:0 20px;display:flex;flex-direction:column;align-items:center;will-change:transform}
 .ovs-root[data-photo] .ovs-copy::before{content:"";position:absolute;left:-14%;right:-14%;top:-24%;bottom:-26%;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,rgba(220,233,246,.66),rgba(220,233,246,.34) 58%,rgba(220,233,246,0));filter:blur(14px);pointer-events:none}
 .ovs-root[data-photo][data-scheme="dark"] .ovs-copy::before{background:radial-gradient(closest-side,rgba(18,22,52,.6),rgba(18,22,52,.3) 58%,rgba(18,22,52,0))}
-.ovs-status{display:inline-flex;align-items:center;gap:10px;font-size:13px;font-weight:500;padding:7px 14px 7px 12px;border-radius:999px;background:rgba(255,255,255,.45);border:1px solid rgba(255,255,255,.6);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);margin-bottom:26px}
+.ovs-status{display:inline-flex;align-items:center;gap:10px;font-size:13px;font-weight:500;padding:7px 14px;border-radius:999px;background:rgba(255,255,255,.45);border:1px solid rgba(255,255,255,.6);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);margin-bottom:26px}
 .ovs-root[data-scheme="dark"] .ovs-status{background:rgba(8,14,30,.4);border-color:rgba(255,255,255,.14)}
 .ovs-status i{width:8px;height:8px;border-radius:50%;background:#4cbb3f;box-shadow:0 0 0 0 rgba(76,187,63,.6);animation:ovs-pulse 2.2s infinite}
 @keyframes ovs-pulse{0%{box-shadow:0 0 0 0 rgba(76,187,63,.55)}70%{box-shadow:0 0 0 9px rgba(76,187,63,0)}100%{box-shadow:0 0 0 0 rgba(76,187,63,0)}}
@@ -2918,7 +3057,7 @@ const OVS_CSS = `
 .ovs-root[data-still] .ovs-veil{display:none}
 
 /* sections */
-.ovs-sec{position:relative;padding:clamp(90px,12vw,170px) 0}
+.ovs-sec{position:relative;padding:var(--ovs-gap) 0}
 .ovs-kicker{display:flex;gap:14px;align-items:center;font-size:13px;font-weight:500;letter-spacing:.02em;color:var(--ovs-ink2);margin-bottom:22px}
 .ovs-kicker-n{font-variant-numeric:tabular-nums;color:var(--ovs-accent);font-weight:600}
 .ovs-root[data-scheme="dark"] .ovs-kicker-n{color:var(--ovs-soft)}
@@ -2926,14 +3065,15 @@ const OVS_CSS = `
 .ovs-kicker-light .ovs-kicker-n{color:var(--ovs-soft)}
 .ovs-h2{font-size:clamp(34px,4.6vw,68px);line-height:1.02;letter-spacing:-.045em;font-weight:500;max-width:15em}
 .ovs-h2-wide{max-width:18em}
+.ovs-lede.ovs-proc-lede{margin-top:28px}
 .ovs-w{display:inline-block;overflow:hidden;vertical-align:top;padding:.06em .02em .12em;margin:-.06em -.02em -.12em}
 .ovs-w>span{display:inline-block;transform-origin:0 100%}
-.ovs-lede{font-size:clamp(16px,1.25vw,18.5px);color:var(--ovs-ink2);max-width:28em;line-height:1.55}
+.ovs-lede{font-size:clamp(16px,1.25vw,18.5px);color:var(--ovs-ink2);max-width:52em;line-height:1.55}
 .ovs-head{display:flex;justify-content:space-between;align-items:flex-end;gap:40px;flex-wrap:wrap;margin-bottom:clamp(44px,6vw,80px)}
 .ovs-head-side{display:flex;flex-direction:column;gap:22px;align-items:flex-start}
 
 /* manifesto */
-.ovs-manifesto{background:linear-gradient(180deg,var(--ovs-mist),var(--ovs-paper) 62%);padding-top:clamp(70px,9vw,130px)}
+.ovs-manifesto{background:linear-gradient(180deg,var(--ovs-mist),var(--ovs-paper) 62%)}
 .ovs-man{font-size:clamp(28px,4.1vw,62px);line-height:1.14;letter-spacing:-.04em;font-weight:500;max-width:21em}
 .ovs-pic{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;height:.92em;margin:0 .22em .1em 0;border-radius:999px;transform-origin:50% 50%}
 .ovs-pic-team{gap:0;padding:0 .08em}
@@ -2966,7 +3106,7 @@ const OVS_CSS = `
 .ovs-svc-h button{width:100%;display:grid;grid-template-columns:70px 1fr auto 40px;align-items:center;gap:20px;padding:clamp(22px,2.6vw,34px) 10px;text-align:left}
 .ovs-svc-n{font-size:14px;color:var(--ovs-ink2);font-variant-numeric:tabular-nums}
 .ovs-svc-t{font-size:clamp(26px,3.4vw,50px);letter-spacing:-.045em;font-weight:500;line-height:1.05;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
-.ovs-svc-row:hover .ovs-svc-t,.ovs-svc-row[data-open] .ovs-svc-t{transform:translateX(14px)}
+
 .ovs-svc-time{font-size:14px;color:var(--ovs-ink2)}
 .ovs-plus{position:relative;width:40px;height:40px;border-radius:50%;border:1px solid var(--ovs-line);transition:transform .5s cubic-bezier(.2,.8,.2,1),background .3s,border-color .3s;justify-self:end}
 .ovs-plus::before,.ovs-plus::after{content:"";position:absolute;left:50%;top:50%;width:13px;height:1.6px;background:currentColor;transform:translate(-50%,-50%)}
@@ -3069,7 +3209,7 @@ const OVS_CSS = `
 .ovs-step p:last-child{font-size:clamp(16px,1.3vw,19px);color:var(--ovs-ink2);max-width:28em}
 
 /* quotes */
-.ovs-shade{position:relative;overflow:hidden;background:var(--ovs-forest);color:#edf1e6;padding:clamp(100px,13vw,180px) 0}
+.ovs-shade{position:relative;overflow:hidden;background:var(--ovs-forest);color:#edf1e6;padding:calc(var(--ovs-gap) * 2) 0}
 .ovs-shade-photo{position:absolute;inset:-6%;background-size:cover;background-position:center;transform:rotate(180deg);filter:blur(2px) brightness(.34) saturate(.85);pointer-events:none}
 .ovs-root[data-season="autumn"] .ovs-shade-photo{filter:blur(2px) brightness(.34) saturate(1.1) sepia(.35) hue-rotate(-18deg)}
 .ovs-root[data-season="blossom"] .ovs-shade-photo{filter:blur(2px) brightness(.36) saturate(.6) hue-rotate(250deg)}
@@ -3132,8 +3272,8 @@ const OVS_CSS = `
 .ovs-plan[data-featured] .ovs-btn-line{border-color:rgba(237,241,230,.3)}
 
 /* faq */
-.ovs-faq-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(40px,7vw,110px);align-items:start}
-.ovs-faq-card{margin-top:40px;padding:26px;border-radius:22px;background:var(--ovs-card);border:1px solid var(--ovs-line);display:flex;flex-direction:column;gap:18px;align-items:flex-start}
+.ovs-faq-grid{display:flex;flex-direction:column;gap:clamp(36px,4vw,56px)}
+.ovs-faq-card{padding:clamp(24px,2.6vw,34px);border-radius:22px;background:var(--ovs-card);border:1px solid var(--ovs-line);display:flex;flex-wrap:wrap;gap:18px 32px;align-items:center;justify-content:space-between}
 .ovs-faq-card p{color:var(--ovs-ink2);font-size:15px}
 .ovs-acc-item{border-top:1px solid var(--ovs-line)}
 .ovs-acc-item:last-child{border-bottom:1px solid var(--ovs-line)}
@@ -3149,8 +3289,8 @@ const OVS_CSS = `
 .ovs-fin-copy{position:relative;z-index:2;text-align:center;display:flex;flex-direction:column;align-items:center;gap:22px;padding:0 24px;max-width:980px}
 .ovs-fin-h{font-size:clamp(40px,6vw,96px);line-height:1;letter-spacing:-.05em;font-weight:500;text-shadow:0 1px 30px rgba(255,255,255,.3)}
 .ovs-root[data-scheme="dark"] .ovs-fin-h{text-shadow:0 2px 30px rgba(0,0,0,.4)}
-.ovs-fin-copy>p{font-size:clamp(16px,1.3vw,19px);max-width:30em;font-weight:500;opacity:.85}
-.ovs-fin-actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.ovs-fin-copy>p{font-size:clamp(16px,1.3vw,19px);max-width:40em;font-weight:500;opacity:.85}
+.ovs-fin-actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:30px}
 
 /* footer */
 .ovs-foot{position:relative;background:var(--ovs-forest);color:#edf1e6;padding-top:clamp(70px,8vw,110px);overflow:hidden}
@@ -3164,6 +3304,8 @@ const OVS_CSS = `
 .ovs-news-msg[data-state="invalid"],.ovs-news-msg[data-state="error"]{color:#f3a98f}
 .ovs-news-msg[data-state="done"]{color:var(--ovs-soft)}
 .ovs-foot-cols{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.ovs-foot-top[data-nonews]{grid-template-columns:minmax(0,1fr)}
+.ovs-foot-top[data-nonews] .ovs-foot-cols{gap:clamp(24px,4vw,64px)}
 .ovs-foot-cols p{font-size:13px;color:rgba(237,241,230,.5);margin-bottom:16px}
 .ovs-foot-cols ul{display:flex;flex-direction:column;gap:9px}
 .ovs-foot-cols a{font-size:15px;position:relative;background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;transition:background-size .5s cubic-bezier(.2,.8,.2,1);padding-bottom:2px}
@@ -3183,26 +3325,32 @@ const OVS_CSS = `
 @media (max-width:820px){.ovs-proc-grid{grid-template-columns:1fr}.ovs-tree-col{display:none}.ovs-step{opacity:1;min-height:0}.ovs-faq-grid{grid-template-columns:1fr}.ovs-foot-cols{grid-template-columns:repeat(2,1fr);row-gap:36px}.ovs-card-meta{grid-template-columns:1fr}.ovs-card-metric{text-align:left;align-items:flex-start}.ovs-svc-prev{display:none}}
 @media (max-width:560px){.ovs-root[data-photo] .ovs-copy::before{left:-4%;right:-4%;top:-14%;bottom:-14%}.ovs-nav-cta{display:none}.ovs-logo-row{column-gap:20px}.ovs-h1{font-size:clamp(36px,10.4vw,56px)}.ovs-quote figcaption{flex-wrap:wrap}.ovs-mock-phone{width:190px}.ovs-mk-kpis b{font-size:14px}.ovs-acc-item p{padding-right:0}}
 @media (prefers-reduced-motion:reduce){.ovs-sway,.ovs-sway-p,.ovs-status i,.ovs-clock i,.ovs-dapple i,.ovs-plan-ring,.ovs-cue-line::after,.ovs-sheet a{animation:none}.ovs-dots i{animation:none;transform:scaleX(1)}.ovs-fold,.ovs-svc-art,.ovs-svc-row::after,.ovs-svc-t,.ovs-seg-pill,.ovs-nav,.ovs-mock,.ovs-card-sun{transition:none}}
-.ovs-first-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(48px,8vw,150px);align-items:start}
-.ovs-first-side{position:sticky;top:clamp(100px,16vh,150px)}
-.ovs-first-side .ovs-lede{margin-top:30px}
-.ovs-first-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-.ovs-first-item{position:relative;padding:clamp(30px,3.4vw,46px) 0 clamp(48px,6vw,88px);display:grid;grid-template-columns:9em minmax(0,1fr);gap:28px}
-.ovs-first-when{margin:0;padding-top:3px;font-size:15.5px;font-weight:600;letter-spacing:-.01em;line-height:1.45;color:var(--ovs-accent)}
-.ovs-first-text{margin:0;font-size:clamp(18px,1.45vw,21px);line-height:1.62;color:var(--ovs-ink2);max-width:30em}
-.ovs-first-text b{font-weight:500;color:var(--ovs-ink)}
-.ovs-first-note{margin-top:clamp(100px,13vw,190px);display:flex;flex-direction:column;align-items:center;text-align:center;gap:24px}
-.ovs-first-quote{margin:0;font-size:clamp(30px,3.6vw,54px);font-weight:500;line-height:1.08;letter-spacing:-.04em;max-width:17em;text-wrap:balance;color:var(--ovs-ink)}
+.ovs-first-top{display:flex;flex-direction:column;gap:28px}
+.ovs-first-intro .ovs-lede{margin:0}
+.ovs-first-facts{list-style:none;margin:26px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px 26px;font-size:14.5px;color:var(--ovs-ink2)}
+.ovs-first-facts li{display:flex;gap:10px;align-items:baseline}
+.ovs-first-facts li::before{content:"";flex:none;width:12px;height:1px;background:currentColor;opacity:.5;transform:translateY(-4px)}
+.ovs-img.ovs-first-photo{max-width:none;margin:clamp(56px,6.5vw,88px) 0;aspect-ratio:21/9;border-radius:24px}
+.ovs-first-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,1.8vw,24px)}
+.ovs-first-item{position:relative;padding:clamp(28px,3vw,44px);border-radius:24px;background:color-mix(in oklab,var(--ovs-accent) 8%,var(--ovs-paper));display:flex;flex-direction:column;gap:12px}
+.ovs-first-item .ovs-stat-rule{display:none}
+.ovs-first-when{margin:0 0 6px;display:flex;flex-direction:column;align-items:flex-start;gap:clamp(20px,2.4vw,34px);font-size:14px;font-weight:500;line-height:1.45;color:var(--ovs-ink2)}
+.ovs-first-n{font-variant-numeric:tabular-nums;font-size:clamp(44px,4.4vw,68px);font-weight:400;letter-spacing:-.05em;line-height:.9;color:var(--ovs-accent)}
+.ovs-first-text{margin:0;font-size:17px;line-height:1.65;color:var(--ovs-ink2);max-width:30em}
+.ovs-first-text b{display:block;margin-bottom:4px;font-size:clamp(18px,1.5vw,21px);font-weight:500;letter-spacing:-.01em;color:var(--ovs-ink)}
+@media (max-width:560px){.ovs-first .ovs-first-list{grid-template-columns:minmax(0,1fr);row-gap:28px}}
+.ovs-first-note{margin-top:var(--ovs-gap);display:flex;flex-direction:column;align-items:center;text-align:center;gap:24px}
+.ovs-first-quote{margin:0;font-size:clamp(24px,2.6vw,36px);font-weight:400;line-height:1.3;letter-spacing:-.025em;max-width:22em;text-wrap:balance;color:var(--ovs-ink)}
 .ovs-first-note-t{margin:0;font-size:16px;color:var(--ovs-ink2);max-width:32em}
-@media (max-width:900px){.ovs-first-grid{grid-template-columns:minmax(0,1fr)}.ovs-first-side{position:static}.ovs-first-item{grid-template-columns:minmax(0,1fr);gap:10px}}
-.ovs-book-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(48px,8vw,150px);align-items:start}
-.ovs-book-side .ovs-lede{margin-top:30px}
-.ovs-book-alt{margin-top:clamp(36px,4vw,52px);display:flex;flex-direction:column;gap:6px;align-items:flex-start;font-size:15.5px;color:var(--ovs-ink2)}
+@media (max-width:900px){.ovs-img.ovs-first-photo{aspect-ratio:4/3;border-radius:18px}}
+.ovs-book-grid{display:flex;flex-direction:column}
+.ovs-book-side .ovs-lede{margin-top:28px}
+.ovs-book-alt{margin-top:22px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;font-size:15.5px;color:var(--ovs-ink2)}
 .ovs-book-alt p{margin:0}
 .ovs-book-alt a{color:var(--ovs-ink);font-weight:500;text-decoration:underline;text-decoration-color:var(--ovs-line);text-underline-offset:4px;transition:text-decoration-color .3s}
 .ovs-book-alt a:hover{text-decoration-color:currentColor}
 .ovs-book-alt span{font-size:14px;margin-top:6px}
-.ovs-book-form{display:flex;flex-direction:column;gap:clamp(36px,3.4vw,46px);max-width:560px}
+.ovs-book-form{display:flex;flex-direction:column;gap:clamp(32px,3vw,42px);max-width:720px}
 .ovs-book-row{display:grid;grid-template-columns:1fr 1fr;gap:36px}
 .ovs-book-field{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;border:0;min-width:0}
 .ovs-book-field>label,.ovs-book-field legend{font-size:14px;font-weight:400;color:var(--ovs-ink2);padding:0}
@@ -3210,7 +3358,7 @@ const OVS_CSS = `
 .ovs-book-field input:not([type]),.ovs-book-field input[name="nombre"],.ovs-book-field input[name="contacto"],.ovs-book-field textarea{width:100%;box-sizing:border-box;background:transparent;border:0;border-bottom:1px solid color-mix(in oklab,var(--ovs-ink) 18%,transparent);border-radius:0;padding:10px 0;font:inherit;font-size:17px;color:var(--ovs-ink);outline:none;transition:border-color .3s;resize:vertical}
 .ovs-book-field input:focus,.ovs-book-field textarea:focus{border-bottom-color:var(--ovs-accent)}
 .ovs-book-field [aria-invalid="true"]{border-bottom-color:#b4532f}
-.ovs-book-choice>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ovs-book-choice>div{display:flex;flex-wrap:wrap;gap:12px 14px;margin-top:16px}
 .ovs-book-choice label{position:relative;display:inline-flex;align-items:center;height:36px;padding:0 16px;color:var(--ovs-ink2);border-radius:999px;border:1px solid var(--ovs-line);font-size:14.5px;cursor:pointer;transition:background .3s,color .3s,border-color .3s}
 .ovs-book-choice label:hover{border-color:color-mix(in oklab,var(--ovs-ink) 40%,transparent)}
 .ovs-book-choice label[data-on]{background:color-mix(in oklab,var(--ovs-accent) 12%,transparent);color:var(--ovs-ink);border-color:color-mix(in oklab,var(--ovs-accent) 55%,transparent)}
@@ -3237,18 +3385,49 @@ const OVS_CSS = `
 .ovs-img-ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px;text-align:center;background:radial-gradient(120% 90% at 80% 0%,color-mix(in oklab,var(--ovs-accent) 22%,var(--ovs-paper)),color-mix(in oklab,var(--ovs-accent) 8%,var(--ovs-paper)) 70%);color:var(--ovs-ink2)}
 .ovs-img-ph .ovs-svg{width:30px;height:30px;opacity:.7}
 .ovs-img-ph figcaption{font-size:14px;line-height:1.5;max-width:18em}
-.ovs-book-photo{aspect-ratio:4/3;max-width:440px}
+.ovs-img.ovs-book-photo{max-width:none;aspect-ratio:21/9;border-radius:24px;margin:clamp(56px,6.5vw,88px) 0}
+@media (max-width:820px){.ovs-img.ovs-book-photo{aspect-ratio:4/3;border-radius:18px}}
+.ovs-root{--ovs-gap:clamp(56px,7vw,96px)}
+/* footer: white, one content width for every row */
+.ovs-foot{background:var(--ovs-card);color:var(--ovs-ink);border-top:1px solid var(--ovs-line)}
+.ovs-foot-cols p{color:var(--ovs-ink2)}
+.ovs-wordmark{--ovs-wm-fit:.45;display:block;font-size:100px;line-height:.8;margin-top:clamp(48px,6vw,80px);padding:0 0 .06em;overflow:hidden}
+@media (max-width:700px){.ovs-wordmark{--ovs-wm-fit:.7}}
+.ovs-wm-in{display:inline-flex;white-space:nowrap}
+.ovs-wordmark span{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:var(--ovs-ink)}
+.ovs-foot-bottom{border-top-color:var(--ovs-line);color:var(--ovs-ink2);margin-top:clamp(20px,2vw,28px)}
+.ovs-top{color:var(--ovs-ink)}
+.ovs-credit{color:var(--ovs-ink);text-decoration:underline;text-decoration-color:var(--ovs-line);text-underline-offset:3px;transition:text-decoration-color .3s}
+.ovs-credit:hover{text-decoration-color:currentColor}
+
+/* booking: everything on the centre line */
+.ovs-book-side{display:flex;flex-direction:column;align-items:center;text-align:center}
+.ovs-book-side .ovs-kicker{justify-content:center}
+.ovs-book-side .ovs-h2{margin-left:auto;margin-right:auto;max-width:12.5em}
+.ovs-book-side .ovs-lede{margin-left:auto;margin-right:auto}
+.ovs-book-alt{align-items:center}
+.ovs-img.ovs-book-photo{align-self:stretch}
+.ovs-book-form{align-self:center;width:100%;max-width:640px;text-align:center;margin-top:clamp(56px,6.5vw,88px)}
+.ovs-book-field{align-items:center}
+.ovs-book-field>label,.ovs-book-field legend{text-align:center;width:100%}
+.ovs-book-field input[name="nombre"],.ovs-book-field input[name="contacto"],.ovs-book-field textarea{text-align:center}
+.ovs-book-choice>div{justify-content:center}
+.ovs-book-more{align-self:center}
+.ovs-book-check{justify-content:center;text-align:left}
+.ovs-book-send{align-items:center}
+.ovs-book-done{text-align:center;max-width:640px;margin:0 auto}
+.ovs-book-done p:last-child{margin:0 auto}
 @media (max-width:900px){.ovs-img{max-width:none;aspect-ratio:4/3}}
-.ovs-fill-img{display:block;width:100%;height:100%;object-fit:cover}
+.ovs-fill-img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
 .ovs-fill-ph{width:100%;height:100%;box-sizing:border-box}
 .ovs-fill-ph{gap:8px !important;padding:16px !important}
 .ovs-fill-ph .ovs-svg{width:22px !important;height:22px !important}
 .ovs-fill-ph span{font-size:12.5px;line-height:1.45;max-width:20em}
-.ovs-svc-body[data-photo]{grid-template-columns:70px minmax(0,1fr) clamp(170px,17vw,230px);grid-template-rows:auto 1fr;column-gap:20px}
+.ovs-svc-body[data-photo]{grid-template-columns:70px minmax(0,1fr);column-gap:20px}
 .ovs-svc-body[data-photo] p,.ovs-svc-body[data-photo] ul{grid-column:2;align-self:start}
 .ovs-svc-body[data-photo] ul{align-items:flex-start}
-.ovs-svc-photo{grid-column:3;grid-row:1/span 2;align-self:start;margin-top:4px;aspect-ratio:3/2;border-radius:12px;overflow:hidden;background:color-mix(in oklab,var(--ovs-accent) 10%,var(--ovs-paper))}
-@media (max-width:820px){.ovs-svc-body[data-photo]{grid-template-columns:44px minmax(0,1fr);grid-template-rows:none}.ovs-svc-photo{grid-column:2;grid-row:auto;order:3;margin-top:14px;max-width:320px}}
+.ovs-svc-photo{grid-column:2;order:3;margin:26px 60px 0 0;width:auto;aspect-ratio:21/9;border-radius:18px;overflow:hidden;background:color-mix(in oklab,var(--ovs-accent) 10%,var(--ovs-paper))}
+@media (max-width:820px){.ovs-svc-body[data-photo]{grid-template-columns:44px minmax(0,1fr)}.ovs-svc-photo{margin:18px 0 0;aspect-ratio:4/3;border-radius:14px}}
 .ovs-hero[data-portrait-hero]{height:calc(var(--ovs-h) * 1.6)}
 .ovs-root[data-still] .ovs-hero[data-portrait-hero]{height:auto}
 .ovs-portrait{background:var(--ovs-paper)}
@@ -3256,7 +3435,7 @@ const OVS_CSS = `
 .ovs-root[data-scheme="dark"] .ovs-portrait img{filter:brightness(.62) saturate(.85)}
 .ovs-portrait-fade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent 40%,color-mix(in oklab,var(--ovs-paper) 55%,transparent) 62%,color-mix(in oklab,var(--ovs-paper) 70%,transparent) 100%)}
 .ovs-hero[data-portrait-hero] .ovs-stage{place-items:center end;color:var(--ovs-ink)}
-.ovs-hero[data-portrait-hero] .ovs-copy{align-items:flex-start;text-align:left;margin-right:clamp(24px,7vw,130px);max-width:min(44vw,620px);padding:0}
+.ovs-hero[data-portrait-hero] .ovs-copy{align-items:flex-start;text-align:left;margin-right:clamp(24px,7vw,130px);width:min(44vw,620px);max-width:none;padding:0;box-sizing:border-box}
 .ovs-hero[data-portrait-hero] .ovs-copy::before{display:none}
 .ovs-hero[data-portrait-hero] .ovs-h1{font-size:clamp(36px,4.3vw,72px);text-shadow:none}
 .ovs-hero[data-portrait-hero] .ovs-logos{align-items:flex-start}
@@ -3264,6 +3443,7 @@ const OVS_CSS = `
 .ovs-hero[data-portrait-hero] .ovs-status{background:color-mix(in oklab,var(--ovs-paper) 70%,transparent);border-color:var(--ovs-line)}
 .ovs-hero[data-portrait-hero] .ovs-cue{color:var(--ovs-ink);text-shadow:none;background:color-mix(in oklab,var(--ovs-paper) 70%,transparent);border-color:var(--ovs-line)}
 .ovs-hero[data-portrait-hero] .ovs-above{display:none}
+.ovs-hero[data-portrait-hero] .ovs-tail{display:block}
 .ovs-root[data-portrait]:not([data-solid]):not([data-menu]) .ovs-nav-in{background:color-mix(in oklab,var(--ovs-paper) 62%,transparent);border-color:var(--ovs-line);backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);color:var(--ovs-ink);text-shadow:none}
 .ovs-root[data-portrait]:not([data-solid]):not([data-menu]) .ovs-brandmark{color:var(--ovs-accent)}
 .ovs-root[data-portrait]:not([data-solid]):not([data-menu]) .ovs-nav-cta{background:var(--ovs-ink);color:var(--ovs-paper)}
@@ -3271,10 +3451,49 @@ const OVS_CSS = `
 .ovs-root[data-portrait]:not([data-solid]):not([data-menu]) .ovs-links a[data-on]{background:color-mix(in oklab,currentColor 9%,transparent)}
 @media (max-width:900px),(max-aspect-ratio:1/1){
 .ovs-hero[data-portrait-hero] .ovs-stage{place-items:end start}
-.ovs-hero[data-portrait-hero] .ovs-copy{margin:0;max-width:none;padding:0 24px 96px}
+.ovs-hero[data-portrait-hero] .ovs-copy{margin:0;width:100%;max-width:none;padding:0 24px 96px}
 .ovs-portrait img{object-position:28% 20%}
 .ovs-portrait-fade{background:linear-gradient(180deg,transparent 30%,color-mix(in oklab,var(--ovs-paper) 80%,transparent) 62%,var(--ovs-paper) 100%)}
 }
+.ovs-hero-text{margin:clamp(18px,2vw,26px) 0 0;font-size:clamp(16.5px,1.35vw,20px);line-height:1.55;color:var(--ovs-ink2);max-width:27em}
+.ovs-hero[data-portrait-hero] .ovs-hero-text{color:color-mix(in oklab,var(--ovs-ink) 78%,transparent)}
+.ovs-about-img{margin:calc(var(--ovs-gap) * 2) 0 0}
+.ovs-about-frame{border-radius:24px;overflow:hidden;aspect-ratio:16/8;background:color-mix(in oklab,var(--ovs-accent) 10%,var(--ovs-paper))}
+.ovs-about-frame img{display:block;width:100%;height:100%;object-fit:cover;object-position:30% 40%}
+.ovs-root[data-scheme="dark"] .ovs-about-frame img{filter:brightness(.8) saturate(.9)}
+.ovs-about-img figcaption{margin-top:14px;font-size:14px;color:var(--ovs-ink2)}
+@media (max-width:820px){.ovs-about-frame{aspect-ratio:4/3;border-radius:18px}}
+.ovs-faq-img{margin:calc(var(--ovs-gap) * 4 / 3 - clamp(36px,4vw,56px)) 0 0}
+.ovs-faq:has(.ovs-faq-img){padding-bottom:calc(var(--ovs-gap) / 3)}
+.ovs-sky-bg{position:absolute;inset:0;background:linear-gradient(180deg,#2f8cf0 0%,#3d9ff6 22%,#5db6fb 48%,#8bcffd 74%,#bde4fc 100%)}
+.ovs-fin-copy>p.ovs-fin-note{max-width:40em;margin-top:14px;font-size:14.5px;font-weight:450;line-height:1.55;opacity:.8}
+.ovs-btn-sos .ovs-svg{width:16px;height:16px}
+.ovs-fin-note a{font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.ovs-fin-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 65%}
+@media (max-aspect-ratio:1/1){.ovs-fin-img{object-position:74% 65%}}
+.ovs-root[data-scheme="dark"] .ovs-fin-img{filter:brightness(.55) saturate(.9)}
+.ovs-root[data-scheme="dark"] .ovs-sky-bg{background:linear-gradient(180deg,#0b1d3f 0%,#163467 45%,#2c5594 80%,#3f6aa6 100%)}
+
+.ovs-nav-in{position:relative}
+.ovs-nav-in>.ovs-links{position:absolute;left:50%;transform:translateX(-50%);margin:0}
+.ovs-nav-in>.ovs-nav-end{margin-left:auto}
+
+.ovs-logo-plain{font-size:16px;font-weight:450;letter-spacing:-.005em;gap:9px}
+.ovs-logo-plain .ovs-svg{height:1.2em;color:var(--ovs-accent,currentColor);opacity:.85}
+.ovs-logos:has(.ovs-logo-plain){gap:12px}
+.ovs-logos:has(.ovs-logo-plain) .ovs-logo-row{column-gap:28px}
+
+@media (max-width:700px){.ovs-root .ovs-svc-n{display:none}.ovs-root .ovs-svc-h button{grid-template-columns:1fr 40px;gap:16px}.ovs-root .ovs-svc-body,.ovs-root .ovs-svc-body[data-photo]{grid-template-columns:minmax(0,1fr)}.ovs-root .ovs-svc-body[data-photo]>*,.ovs-root .ovs-svc-body>*{grid-column:1}.ovs-root .ovs-svc-photo{margin-right:0}}
+
+
+.ovs-step-tree{display:none}
+@media (max-width:820px){.ovs-step-tree{display:block;margin-bottom:2px}.ovs-tree-mini{height:112px;width:auto;display:block;margin-left:-14px}}
+
+@media (max-width:700px){.ovs-root .ovs-faq-img{margin-top:20px}.ovs-root .ovs-faq:has(.ovs-faq-img){padding-bottom:0}}
+
+.ovs-sheet a.ovs-btn{align-items:center;line-height:1}
+.ovs-sheet a.ovs-btn span{font-size:inherit;color:inherit;line-height:1}
+
 `
 
 // The canopy photo: looking up through plane trees into a gap of sky. Adobe Stock
