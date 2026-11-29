@@ -6,7 +6,6 @@ Guarda aquí las fotos y escribe su ruta en `src/App.tsx` (busca "FOTOS").
 |---|---|---|
 | `laura.jpg`, `ines.jpg`, `carmen.jpg` | Caras dentro del texto de "Sobre nosotras" | Cuadrada, cara centrada, 400 x 400 px |
 | `consulta.jpg` | "Tu primera sesión", bajo la entradilla | Vertical 4:5, unos 1000 x 1250 px |
-| `online.jpg` | "Pide tu primera cita", bajo el correo | Horizontal 4:3, unos 1200 x 900 px |
 
 Consejos: luz natural, tonos cálidos o verdes, sin flash y sin pacientes.
 Exporta en JPG o WebP de menos de 300 KB.
